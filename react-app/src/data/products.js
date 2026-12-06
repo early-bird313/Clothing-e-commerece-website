@@ -52,7 +52,7 @@ export const PRODUCTS_DATA = [
     price: 2750,
     originalPrice: 3200,
     discountPercentage: 14,
-    image: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
+    image: 'assets/images/panjabi-embroidered.jpg',
     rating: 4.9,
     reviewsCount: 86,
     badge: 'CLASSIC',

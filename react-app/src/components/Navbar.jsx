@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 export default function Navbar({
   cartCount = 0,
@@ -11,6 +11,50 @@ export default function Navbar({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [collectionsPinned, setCollectionsPinned] = useState(false);
+  const [collectionsHovered, setCollectionsHovered] = useState(false);
+  const collectionsRef = useRef(null);
+
+  const isCollectionsOpen = collectionsPinned || collectionsHovered;
+
+  useEffect(() => {
+    const handleOutsideClick = (e) => {
+      if (collectionsRef.current && !collectionsRef.current.contains(e.target)) {
+        setCollectionsPinned(false);
+        setCollectionsHovered(false);
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setCollectionsPinned(false);
+        setCollectionsHovered(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const closeCollections = () => {
+    setCollectionsPinned(false);
+    setCollectionsHovered(false);
+  };
+
+  const handleSelectFromCollections = (cat) => {
+    closeCollections();
+    onSelectCategory(cat);
+  };
+
+  const handleViewAllCollections = () => {
+    closeCollections();
+    onSelectCategory('all');
+    setTimeout(() => {
+      document.getElementById('shop-by-category')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
+  };
 
   return (
     <>
@@ -50,63 +94,60 @@ export default function Navbar({
             </button>
 
             {/* COLLECTIONS Dropdown Menu */}
-            <div className="relative group py-1">
+            <div
+              ref={collectionsRef}
+              onMouseEnter={() => setCollectionsHovered(true)}
+              onMouseLeave={() => setCollectionsHovered(false)}
+              className="relative py-1"
+            >
               <button 
+                type="button"
+                aria-expanded={isCollectionsOpen}
+                aria-haspopup="true"
                 onClick={() => {
-                  onSelectCategory('all');
-                  setTimeout(() => {
-                    document.getElementById('shop-by-category')?.scrollIntoView({ behavior: 'smooth' });
-                  }, 100);
+                  if (collectionsPinned) {
+                    closeCollections();
+                  } else {
+                    setCollectionsPinned(true);
+                  }
                 }} 
-                className="hover:text-black transition-colors flex items-center gap-1 group-hover:border-b-2 group-hover:border-black pb-0.5 cursor-pointer"
+                className={`hover:text-black transition-colors flex items-center gap-1 pb-0.5 cursor-pointer ${
+                  isCollectionsOpen ? 'text-black border-b-2 border-black' : ''
+                }`}
               >
                 <span>COLLECTIONS</span>
-                <svg className="w-3.5 h-3.5 text-stone-400 group-hover:text-black transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className={`w-3.5 h-3.5 transition-transform ${isCollectionsOpen ? 'text-black rotate-180' : 'text-stone-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
               
-              <div className="absolute left-0 top-full mt-2 w-52 bg-white border border-stone-200 shadow-xl py-2 z-50 hidden group-hover:block transition-all">
-                <button 
-                  onClick={() => onSelectCategory('panjabi')} 
-                  className="w-full text-left px-4 py-2.5 text-xs hover:bg-stone-50 text-stone-700 hover:text-black font-semibold flex items-center justify-between"
-                >
-                  <span>PANJABI & KABLI</span>
-                  <span className="text-[10px] text-stone-400">→</span>
-                </button>
-                <button 
-                  onClick={() => onSelectCategory('jubbah')} 
-                  className="w-full text-left px-4 py-2.5 text-xs hover:bg-stone-50 text-stone-700 hover:text-black font-semibold flex items-center justify-between"
-                >
-                  <span>ARABIAN JUBBAH</span>
-                  <span className="text-[10px] text-stone-400">→</span>
-                </button>
-                <button 
-                  onClick={() => onSelectCategory('attar')} 
-                  className="w-full text-left px-4 py-2.5 text-xs hover:bg-stone-50 text-stone-700 hover:text-black font-semibold flex items-center justify-between"
-                >
-                  <span>ARTISANAL ATTAR & OUD</span>
-                  <span className="text-[10px] text-stone-400">→</span>
-                </button>
-                <button 
-                  onClick={() => onSelectCategory('tshirt')} 
-                  className="w-full text-left px-4 py-2.5 text-xs hover:bg-stone-50 text-stone-700 hover:text-black font-semibold flex items-center justify-between"
-                >
-                  <span>MINIMAL T-SHIRTS</span>
-                  <span className="text-[10px] text-stone-400">→</span>
-                </button>
-                <div className="border-t border-stone-100 mt-1 pt-1">
-                  <button 
-                    onClick={() => {
-                      onSelectCategory('all');
-                      setTimeout(() => {
-                        document.getElementById('shop-by-category')?.scrollIntoView({ behavior: 'smooth' });
-                      }, 100);
-                    }} 
-                    className="w-full text-left px-4 py-2 text-[11px] font-bold text-black hover:bg-stone-100 uppercase"
-                  >
-                    VIEW ALL COLLECTIONS →
-                  </button>
+              <div className={`absolute left-0 top-full pt-2 z-50 ${isCollectionsOpen ? 'block' : 'hidden'}`}>
+                <div className="w-52 bg-white border border-stone-200 shadow-xl py-2 transition-all">
+                  {[
+                    { id: 'panjabi', label: 'PANJABI & KABLI' },
+                    { id: 'jubbah', label: 'ARABIAN JUBBAH' },
+                    { id: 'attar', label: 'ARTISANAL ATTAR & OUD' },
+                    { id: 'tshirt', label: 'MINIMAL T-SHIRTS' }
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectFromCollections(item.id)}
+                      className="w-full text-left px-4 py-2.5 text-xs hover:bg-stone-50 text-stone-700 hover:text-black font-semibold flex items-center justify-between"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-[10px] text-stone-400">→</span>
+                    </button>
+                  ))}
+                  <div className="border-t border-stone-100 mt-1 pt-1">
+                    <button 
+                      type="button"
+                      onClick={handleViewAllCollections} 
+                      className="w-full text-left px-4 py-2 text-[11px] font-bold text-black hover:bg-stone-100 uppercase"
+                    >
+                      VIEW ALL COLLECTIONS →
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
